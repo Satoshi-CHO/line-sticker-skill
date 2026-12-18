@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """LINEスタンプ規格加工スクリプト
 
-白背景の元画像（連番PNG）から、LINE Creators Market提出用の
+白背景の元画像（連番画像。PNG/WebP/JPEG）から、LINE Creators Market提出用の
 規格サイズ透過PNGを作ります。加工方法は2つあります。
 
 - sticker    : ステッカー加工。前景マスクを穴埋めして輪郭に沿って
@@ -22,8 +22,9 @@
     python sticker_process.py --input-dir ./src --output-dir ./out --mode sticker
     python sticker_process.py --input-dir ./src --output-dir ./out --mode transparent
 
-入力フォルダには 01.png〜16.png のような連番PNG（白背景推奨）を
-置いてください。main.png / tab.png があれば一緒に整形します。
+入力フォルダには 01.png〜16.png のような連番画像（白背景推奨）を
+置いてください。Muse標準出力のWebP（01.webp 等）やJPEGも受け付け、
+出力はPNGに揃えます。main / tab があれば一緒に整形します。
 出力フォルダに整形済みPNG一式と提出用ZIP（stamps.zip）を作成します。
 """
 
@@ -171,10 +172,12 @@ def main() -> int:
     process = (lambda im: sticker_image(im, args.border_ratio)
                if args.mode == "sticker" else transparent_image)
 
+    exts = (".png", ".webp", ".jpg", ".jpeg")
     names = sorted(f for f in os.listdir(args.input_dir)
-                   if f.lower().endswith(".png"))
+                   if f.lower().endswith(exts))
     if not names:
-        print(f"入力フォルダにPNGがありません: {args.input_dir}", file=sys.stderr)
+        print(f"入力フォルダに画像（PNG/WebP/JPEG）がありません: {args.input_dir}",
+              file=sys.stderr)
         return 1
 
     outputs = []
@@ -191,10 +194,11 @@ def main() -> int:
             continue
         src = Image.open(os.path.join(args.input_dir, name))
         result = fit_to_box(process(src), box)
-        out_path = os.path.join(args.output_dir, name)
+        out_name = stem + ".png"
+        out_path = os.path.join(args.output_dir, out_name)
         size = save_checked(result, out_path)
-        outputs.append(name)
-        print(f"  {name}: {result.width}x{result.height} "
+        outputs.append(out_name)
+        print(f"  {name} -> {out_name}: {result.width}x{result.height} "
               f"{size / 1024:.0f}KB")
 
     if not outputs:
